@@ -1,0 +1,7 @@
+outputs/
+octave-workspace
+*.asv
+*.m~
+*~
+.DS_Store
+Thumbs.db
