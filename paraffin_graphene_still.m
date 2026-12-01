@@ -12,7 +12,8 @@ function results = paraffin_graphene_still()
 %   1. Put this file, weather_summer.csv and weather_winter.csv in one folder.
 %   2. Make that folder the current folder.
 %   3. Type:  results = paraffin_graphene_still;
-%   Run time is a few minutes. Results are written to the folder "outputs":
+%   A full run takes about 22 minutes in GNU Octave. Results are written to
+%   the folder "outputs":
 %     1_base         two selected days, all cases, 09:00-19:00 and 24 h
 %     2_sensitivity  one-at-a-time parameter changes on the summer day
 %     3_low_melt     same runs with a lower-melting paraffin (42-46 C)
