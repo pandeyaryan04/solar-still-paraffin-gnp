@@ -49,8 +49,10 @@ TME 446 Applications of Solar Energy, open project.
 
 6. Press Enter and wait until the line `All outputs saved in: ...` appears.
 
-A complete run took about 23 minutes in GNU Octave on the test machine. Progress is
-printed in the Command Window after each run set.
+A complete run takes about 75 minutes in GNU Octave on the test machine; run set 5
+(optimisation) takes about 50 of those minutes. To skip run set 5, set
+`p.runOptimisation = false;` in `defaultParameters` (the rest then takes about
+23 minutes). Progress is printed in the Command Window after each run set.
 
 ## 5. What the program does
 
@@ -61,6 +63,7 @@ printed in the Command Window after each run set.
 | 2. Sensitivity | `outputs/2_sensitivity` | Water depth 0.5-5 cm and one-at-a-time changes to seven inputs on the summer day; tornado chart |
 | 3. Low-melting paraffin | `outputs/3_low_melt` | Both days repeated with a 42-46 °C paraffin |
 | 4. Three days | `outputs/4_three_days` | Three consecutive clear days per season, 72 h continuous runs |
+| 5. Optimisation | `outputs/5_optimisation` | 24 h yield of all cases for water depths of 0.5-5 cm; PCM mass sweep (0.5-15 kg) at 1, 3 and 5 cm water depth (summer day) and at 1 cm (winter day); optimum PCM mass (largest mass that melts completely) and layer thickness for each GNP content: `optimum_pcm_mass.csv` |
 
 All tables are CSV files with units in the column names. All figures are PNG files.
 `outputs/results.mat` holds every result in one MATLAB structure.
@@ -85,6 +88,19 @@ Reference results from the test run (24 h distillate, kg per still):
 | Paraffin + 3 wt% GNP | 3.3338 | 1.3106 |
 | Paraffin + 5 wt% GNP | 3.3395 | 1.3110 |
 
+Run set 5, optimum PCM mass at 1 cm water depth, summer day
+(`outputs/5_optimisation/optimum_pcm_mass.csv`):
+
+| Case | Optimum mass (kg) | Layer thickness (mm) | 24 h distillate (kg) |
+|---|---|---|---|
+| Pure paraffin | 9.94 | 20.7 | 3.1705 |
+| Paraffin + 1 wt% GNP | 10.88 | 22.5 | 3.1455 |
+| Paraffin + 3 wt% GNP | 12.38 | 25.3 | 3.1110 |
+| Paraffin + 5 wt% GNP | 13.50 | 27.2 | 3.0890 |
+
+On the winter day no mass melts completely, so the winter rows of that file are empty
+(NaN). This is a result, not an error.
+
 Small differences in the last digit between MATLAB and Octave are possible because
 the two solvers are implemented differently.
 
@@ -98,6 +114,8 @@ All inputs are in the sub-function `defaultParameters` near the top of the file.
   `shortwave_radiation` and `cloud_cover` from the Open-Meteo historical weather API
   in CSV format, with the time zone set to Asia/Kolkata, and replace the two weather
   files (keep the file names, or change `p.weatherFiles`).
+- **Optimisation sweep:** change `p.optDepthsAll`, `p.optDepths`, `p.optMasses`,
+  `p.optMassesWinter` and `p.optHalvings`.
 - **GNP loadings:** change `p.gnpFractions` (mass fractions, e.g. `[0.01 0.03 0.05]`).
 - **Paraffin properties, still geometry, coefficients:** change the corresponding
   `p.` values. All values are in SI units.

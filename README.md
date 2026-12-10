@@ -41,6 +41,10 @@ and troubleshooting are in `RUNBOOK.md`.
 | 2 | `outputs/2_sensitivity` | Summer day: water-depth sweep (0.5-5 cm) and one-at-a-time changes to seven inputs, with a tornado chart |
 | 3 | `outputs/3_low_melt` | Both days repeated with a lower-melting paraffin (42-46 C) |
 | 4 | `outputs/4_three_days` | Three consecutive clear days per season, run continuously for 72 h |
+| 5 | `outputs/5_optimisation` | Optimum water depth and PCM mass: 24 h yield of all cases for water depths of 0.5-5 cm; PCM mass sweep (0.5-15 kg) at 1, 3 and 5 cm on the summer day and at 1 cm on the winter day; optimum PCM mass and layer thickness for each GNP content |
+
+Run set 5 adds about 50 minutes to the run. Set `p.runOptimisation = false` in
+`defaultParameters` to skip it.
 
 Built-in checks: an energy balance over every run (stored-energy change against
 absorbed solar minus losses) and a repeat of the 5 wt% case with a four times
@@ -63,7 +67,10 @@ smaller maximum time step.
 - Still geometry, optical properties, heat-transfer coefficients and paraffin
   properties are the base-model values (paraffin: 800 kg/m3, 2000 J/(kg K),
   0.20 W/(m K), 200 kJ/kg, melting range 52-60 C).
-- The same storage mass (5.577 kg) is used in every PCM case.
+- The same storage mass (5.577 kg) is used in every PCM case in run sets 1-4.
+- Optimum PCM mass (run set 5): the largest mass that still melts completely on the
+  day, so that all of its latent heat is used. It is found by halving the interval
+  between the last swept mass that melts completely and the next one, four times.
 - Composite conductivity follows the measured linear trend reported by Kim and Drzal
   (2009) for paraffin with graphite nanoplatelets, applied as a ratio to the base
   paraffin conductivity. Maxwell's formula is reported for comparison only.
