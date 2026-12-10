@@ -105,4 +105,5 @@ against measurements.
 
 ## Use of AI tools
 
-AI assistance was used in writing this code.
+Claude, an AI tool made by Anthropic, was used to help write the code. The team
+ran all of the code on its own computer.
