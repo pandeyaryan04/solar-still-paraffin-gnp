@@ -102,3 +102,7 @@ Lumped (single-temperature) basin, water, glass and PCM nodes; no internal PCM
 temperature gradients or natural convection; both glass covers share one
 temperature; clear-sky radiation on every simulated day; results are not validated
 against measurements.
+
+## Use of AI tools
+
+AI assistance was used in writing this code.
