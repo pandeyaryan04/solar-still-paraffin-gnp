@@ -49,8 +49,8 @@ TME 446 Applications of Solar Energy, open project.
 
 6. Press Enter and wait until the line `All outputs saved in: ...` appears.
 
-A complete run takes about 75 minutes in GNU Octave on the test machine; run set 5
-(optimisation) takes about 50 of those minutes. To skip run set 5, set
+A complete run takes 75 to 90 minutes in GNU Octave on the test machine; run set 5
+(optimisation) takes about 50 to 60 of those minutes. To skip run set 5, set
 `p.runOptimisation = false;` in `defaultParameters` (the rest then takes about
 23 minutes). Progress is printed in the Command Window after each run set.
 
@@ -63,9 +63,12 @@ A complete run takes about 75 minutes in GNU Octave on the test machine; run set
 | 2. Sensitivity | `outputs/2_sensitivity` | Water depth 0.5-5 cm and one-at-a-time changes to seven inputs on the summer day; tornado chart |
 | 3. Low-melting paraffin | `outputs/3_low_melt` | Both days repeated with a 42-46 °C paraffin |
 | 4. Three days | `outputs/4_three_days` | Three consecutive clear days per season, 72 h continuous runs |
-| 5. Optimisation | `outputs/5_optimisation` | 24 h yield of all cases for water depths of 0.5-5 cm; PCM mass sweep (0.5-15 kg) at 1, 3 and 5 cm water depth (summer day) and at 1 cm (winter day); optimum PCM mass (largest mass that melts completely) and layer thickness for each GNP content: `optimum_pcm_mass.csv` |
+| 5. Optimisation | `outputs/5_optimisation` | 24 h distillate of all cases for water depths of 0.5-5 cm: `depth_sweep_all_cases.csv`; PCM mass sweep (0.5-15 kg) at 1, 3 and 5 cm water depth (summer day) and at 1 cm (winter day), with the still without PCM as the first row at each depth: `mass_sweep_summer.csv`, `mass_sweep_winter.csv`; optimum PCM mass (largest mass that melts completely) and layer thickness for each GNP content: `optimum_pcm_mass.csv`; best combination at each depth: `best_combinations_summer.csv` |
 
-All tables are CSV files with units in the column names. All figures are PNG files.
+All tables are CSV files with units in the column names. `PCM_mass_kg` is the mass of
+storage material, `Water_mass_in_basin_kg` is the water held in the basin, and every
+`Distillate_..._kg` column is water collected over the period named in the heading.
+`GNP_wt_pct = -1` marks the still without PCM. All figures are PNG files.
 `outputs/results.mat` holds every result in one MATLAB structure.
 
 ## 6. Checking the run

@@ -12,7 +12,7 @@ function results = paraffin_graphene_still()
 %   1. Put this file, weather_summer.csv and weather_winter.csv in one folder.
 %   2. Make that folder the current folder.
 %   3. Type:  results = paraffin_graphene_still;
-%   A full run takes about 75 minutes in GNU Octave (about 22 minutes with
+%   A full run takes 75 to 90 minutes in GNU Octave (about 22 minutes with
 %   p.runOptimisation = false). Results are written to the folder "outputs":
 %     1_base          two selected days, all cases, 09:00-19:00 and 24 h
 %     2_sensitivity   one-at-a-time parameter changes on the summer day
@@ -491,7 +491,7 @@ fprintf('Sunset %s. Energy-balance residual max %.1e %% of absorbed. Step check 
 % CSV exports
 y1 = R.yieldDay; y2 = R.yieldRun;
 writeCSV(fullfile(folder,[tag '_yield_summary.csv']), ...
-    ['Case_no,GNP_wt_pct,Has_PCM,Yield_09_19_kg,Yield_24h_kg,Yield_24h_kg_m2,' ...
+    ['Case_no,GNP_wt_pct,Has_PCM,Distillate_09_19_kg,Distillate_24h_kg,Distillate_24h_kg_m2,' ...
      'Change_09_19_vs_noPCM_pct,Change_24h_vs_noPCM_pct,Change_09_19_vs_paraffin_pct,' ...
      'Change_24h_vs_paraffin_pct,Peak_water_C,Efficiency_09_19_pct,Efficiency_24h_pct,' ...
      'Energy_residual_pct'], ...
@@ -508,7 +508,7 @@ writeCSV(fullfile(folder,[tag '_pcm_behaviour.csv']), ...
      'Peak_PCM_C,Max_stored_kWh,Max_charging_W,Max_discharging_W,Max_liquid_fraction'], ...
     [(2:n)' pcm(2:n,1:8) cellfun(@(S) max(S.fl),R.S(2:n))']);
 writeCSV(fullfile(folder,[tag '_sunshine_vs_after_sunset.csv']), ...
-    'Case_no,Sunshine_kg,After_sunset_kg,Sunshine_pct,After_sunset_pct', ...
+    'Case_no,Distillate_to_sunset_kg,Distillate_after_sunset_kg,To_sunset_pct,After_sunset_pct', ...
     [(1:n)' split]);
 hourEdges = (p.startHour:p.startHour+q.runHours)';
 hourly = zeros(numel(hourEdges)-1,n);
@@ -617,8 +617,9 @@ for i = 1:numel(depths)
         100*depths(i),D(i,2),D(i,4),D(i,6));
 end
 writeCSV(fullfile(folder,'depth_sweep.csv'), ...
-    ['Depth_cm,NoPCM_09_19_kg,NoPCM_24h_kg,Paraffin_09_19_kg,Paraffin_24h_kg,' ...
-     'GNP5_09_19_kg,GNP5_24h_kg,PCM_effect_24h_pct,GNP5_vs_paraffin_24h_pct'], ...
+    ['Water_depth_cm,Distillate_NoPCM_09_19_kg,Distillate_NoPCM_24h_kg,' ...
+     'Distillate_Paraffin_09_19_kg,Distillate_Paraffin_24h_kg,' ...
+     'Distillate_GNP5_09_19_kg,Distillate_GNP5_24h_kg,PCM_effect_24h_pct,GNP5_vs_paraffin_24h_pct'], ...
     [100*depths' D 100*(D(:,6)./D(:,2)-1) 100*(D(:,6)./D(:,4)-1)]);
 out.depthSweep = [100*depths' D];
 figDepth(folder,out.depthSweep);
@@ -664,8 +665,9 @@ b = base.yieldRun(sel)';
 T(:,7) = 100*(T(:,3)./T(:,1)-1); T(:,8) = 100*(T(:,6)./T(:,4)-1);
 out.tornado = T; out.tornadoNames = names; out.baseYield = b;
 fid = fopen(fullfile(folder,'one_at_a_time.csv'),'w');
-fprintf(fid,['Parameter,Low_NoPCM_kg,Low_Paraffin_kg,Low_GNP5_kg,High_NoPCM_kg,' ...
-    'High_Paraffin_kg,High_GNP5_kg,Low_GNP5_vs_NoPCM_pct,High_GNP5_vs_NoPCM_pct,' ...
+fprintf(fid,['Parameter,Distillate_24h_Low_NoPCM_kg,Distillate_24h_Low_Paraffin_kg,' ...
+    'Distillate_24h_Low_GNP5_kg,Distillate_24h_High_NoPCM_kg,' ...
+    'Distillate_24h_High_Paraffin_kg,Distillate_24h_High_GNP5_kg,Low_GNP5_vs_NoPCM_pct,High_GNP5_vs_NoPCM_pct,' ...
     'Low_GNP5_change_from_base_pct,High_GNP5_change_from_base_pct\n']);
 for k = 1:nP
     fprintf(fid,'"%s",%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.4f,%.4f,%.4f,%.4f\n',names{k}, ...
@@ -711,8 +713,9 @@ for d = 1:2
 end
 out.table = tab;
 writeCSV(fullfile(folder,'low_melt_comparison.csv'), ...
-    ['Season_1summer_2winter,Case_no,Standard_09_19_kg,Standard_24h_kg,LowMelt_09_19_kg,' ...
-     'LowMelt_24h_kg,LowMelt_max_liquid_fraction,LowMelt_24h_vs_noPCM_pct'],tab);
+    ['Season_1summer_2winter,Case_no,Distillate_Standard_09_19_kg,' ...
+     'Distillate_Standard_24h_kg,Distillate_LowMelt_09_19_kg,Distillate_LowMelt_24h_kg,' ...
+     'LowMelt_max_liquid_fraction,LowMelt_24h_vs_noPCM_pct'],tab);
 figLowMelt(folder,tab,cs,p);
 end
 
@@ -735,7 +738,7 @@ for d = 1:2
         fprintf('  %-26s day1 %.3f  day2 %.3f  day3 %.3f  total %.3f kg\n',cs.names{j},daily(j,:),sum(daily(j,:)));
     end
     writeCSV(fullfile(folder,[tag '_daily_yield.csv']), ...
-        ['Case_no,Day1_kg,Day2_kg,Day3_kg,Total_kg,Day1_vs_noPCM_pct,' ...
+        ['Case_no,Distillate_Day1_kg,Distillate_Day2_kg,Distillate_Day3_kg,Distillate_Total_kg,Day1_vs_noPCM_pct,' ...
          'Day2_vs_noPCM_pct,Day3_vs_noPCM_pct,Total_vs_noPCM_pct'], ...
         [(1:cs.n)' daily sum(daily,2) 100*(daily./repmat(daily(1,:),cs.n,1)-1) ...
          100*(sum(daily,2)/sum(daily(1,:))-1)]);
@@ -758,24 +761,28 @@ end
 %  RUN SET 5: OPTIMUM WATER DEPTH AND PCM MASS
 %% =====================================================================
 function out = optimisationRuns(seasonQ,cs,p,folder)
-% 5a  24 h yield of every case for water depths of 0.5 to 5 cm (summer day,
-%     base PCM mass).
-% 5b  PCM mass sweep at 1, 3 and 5 cm water depth (summer day) and at 1 cm
-%     on the winter day.
+% 5a  24 h distillate of every case for water depths of 0.5 to 5 cm (summer
+%     day, base PCM mass).
+% 5b  PCM mass sweep at a fixed water depth, repeated at 1, 3 and 5 cm
+%     (summer day) and at 1 cm on the winter day. The first row at each depth
+%     is the still without PCM, which is the baseline for the change columns.
 % 5c  Optimum PCM mass: the largest mass that still melts completely
 %     (liquid fraction above 0.999), found by halving the interval between
 %     the last mass in 5b that melts completely and the next one.
+% 5d  Best combination of GNP content and PCM mass at each water depth.
+% In every table GNP_wt_pct = -1 marks the still without PCM.
 fprintf('\n=============== Optimum water depth and PCM mass ===============\n');
-hdr = ['Depth_cm,GNP_wt_pct,Mass_kg,Thickness_mm,Yield_09_19_kg,Yield_24h_kg,' ...
-       'After_sunset_kg,Max_liquid_fraction,Full_melt_h,Refrozen_h,Peak_PCM_C,Peak_water_C'];
-% 5a: depth sweep, all cases (GNP = -1 marks the still without PCM)
+hdr = ['Water_depth_cm,Water_mass_in_basin_kg,GNP_wt_pct,PCM_mass_kg,PCM_layer_thickness_mm,' ...
+       'Distillate_09_19_kg,Distillate_24h_kg,Distillate_after_sunset_kg,' ...
+       'Max_liquid_fraction,Full_melt_h,Refrozen_h,Peak_PCM_C,Peak_water_C'];
+% 5a: depth sweep, all cases
 q0 = seasonQ{1};
 A = [];
 for d = p.optDepthsAll
     for j = 1:cs.n
         A = [A; optRow(q0,cs,p,j,d,p.storageMass)]; %#ok<AGROW>
     end
-    fprintf('Depth %3.1f cm: 24 h yield %s kg\n',100*d,sprintf('%.3f ',A(end-cs.n+1:end,6)));
+    fprintf('Water depth %3.1f cm: distillate in 24 h %s kg\n',100*d,sprintf('%.3f ',A(end-cs.n+1:end,7)));
 end
 writeCSV(fullfile(folder,'depth_sweep_all_cases.csv'),hdr,A);
 % 5b and 5c, summer day at three depths, then winter day at 1 cm
@@ -786,38 +793,67 @@ for s = 1:2
     M = [];
     for d = sets{s,2}
         ref = optRow(q0,cs,p,1,d,0);              % still without PCM
+        M = [M; ref 0 0]; %#ok<AGROW>
         for j = 2:cs.n
-            rows = zeros(0,12);
+            rows = zeros(0,13);
             for m = sets{s,3}
                 rows = [rows; optRow(q0,cs,p,j,d,m)]; %#ok<AGROW>
             end
-            M = [M; rows]; %#ok<AGROW>
-            full = rows(:,8) > 0.999;
+            M = [M; rows 100*(rows(:,7:8)./repmat(ref(7:8),size(rows,1),1)-1)]; %#ok<AGROW>
+            full = rows(:,9) > 0.999;
             k = find(full,1,'last');
             if isempty(k)
-                best = NaN(1,12); best(1:2) = rows(1,1:2);
+                best = NaN(1,13); best(1:3) = rows(1,1:3);
             else
                 best = rows(k,:);
                 if k < size(rows,1)
-                    lo = rows(k,3); hi = rows(k+1,3);
+                    lo = rows(k,4); hi = rows(k+1,4);
                     for it = 1:p.optHalvings
                         r = optRow(q0,cs,p,j,d,(lo+hi)/2);
-                        if r(8) > 0.999, lo = r(3); best = r; else, hi = r(3); end
+                        if r(9) > 0.999, lo = r(4); best = r; else, hi = r(4); end
                     end
                 end
             end
-            O = [O; s best ref(5:7) 100*(best(6)/ref(6)-1)]; %#ok<AGROW>
-            fprintf('%s, %3.1f cm, %-22s optimum mass %6.3f kg (%5.2f mm): 24 h %.3f kg\n', ...
-                sets{s,4},100*d,cs.names{j},best(3),best(4),best(6));
+            O = [O; s best ref(6:8) 100*(best(7)/ref(7)-1)]; %#ok<AGROW>
+            fprintf('%s, water %3.1f cm, %-22s optimum PCM mass %6.3f kg (%5.2f mm): distillate in 24 h %.3f kg\n', ...
+                sets{s,4},100*d,cs.names{j},best(4),best(5),best(7));
         end
     end
-    writeCSV(fullfile(folder,sprintf('mass_sweep_%s.csv',sets{s,4})),hdr,M);
+    writeCSV(fullfile(folder,sprintf('mass_sweep_%s.csv',sets{s,4})), ...
+        [hdr ',Change_24h_vs_noPCM_pct,Change_after_sunset_vs_noPCM_pct'],M);
     out.(['massSweep_' sets{s,4}]) = M;
 end
 writeCSV(fullfile(folder,'optimum_pcm_mass.csv'), ...
-    ['Day_1summer_2winter,' hdr ',NoPCM_09_19_kg,NoPCM_24h_kg,NoPCM_after_sunset_kg,Yield_24h_vs_noPCM_pct'],O);
+    ['Day_1summer_2winter,' hdr ',NoPCM_distillate_09_19_kg,NoPCM_distillate_24h_kg,' ...
+     'NoPCM_distillate_after_sunset_kg,Change_24h_vs_noPCM_pct'],O);
+out.bestCombinations = bestCombinations(folder,out.massSweep_summer,O);
 out.depthSweep = A; out.optimum = O;
-figOptimisation(folder,A,out.massSweep_summer,O,cs);
+figOptimisation(folder,A,out.massSweep_summer,O,cs,p);
+end
+
+function B = bestCombinations(folder,M,O)
+% 5d: best combinations at each water depth on the summer day, taken from the
+% swept masses (5b) and the optimum masses (5c).
+fid = fopen(fullfile(folder,'best_combinations_summer.csv'),'w');
+fprintf(fid,['Water_depth_cm,Criterion,GNP_wt_pct,PCM_mass_kg,PCM_layer_thickness_mm,' ...
+    'Distillate_24h_kg,Distillate_after_sunset_kg,Max_liquid_fraction\n']);
+all_ = [M(:,1:13); O(O(:,1)==1,2:14)];
+crit = {'Most distillate in 24 h (all cases)','Most distillate in 24 h (PCM stills)', ...
+    'Most distillate after sunset','Largest PCM mass that melts completely'};
+B = [];
+fprintf('Best combinations, summer day (GNP -1 = no PCM):\n');
+for d = unique(M(:,1))'
+    X = all_(all_(:,1)==d,:); P = X(X(:,3)>=0,:); F = P(P(:,9)>0.999,:);
+    [~,i1] = max(X(:,7)); [~,i2] = max(P(:,7)); [~,i3] = max(X(:,8)); [~,i4] = max(F(:,4));
+    R = [X(i1,:); P(i2,:); X(i3,:); F(i4,:)];
+    for c = 1:4
+        fprintf(fid,'%g,"%s",%g,%g,%.6g,%.6f,%.6f,%.4f\n',d,crit{c},R(c,[3 4 5 7 8 9]));
+        fprintf('  water %g cm, %-40s GNP %2g wt%%, PCM %6.3f kg: 24 h %.3f kg, after sunset %.3f kg\n', ...
+            d,crit{c},R(c,[3 4 7 8]));
+    end
+    B = [B; (1:4)' R]; %#ok<AGROW>
+end
+fclose(fid);
 end
 
 function r = optRow(q0,cs,p,j,depth,mass)
@@ -831,49 +867,50 @@ hs = sunsetClock(p,q.dayNumber);
 th = NaN; b = NaN(1,9); g = -1;
 if c.useStorage, th = 1000*c.layerThickness; b = pcmBehaviour(S); g = 100*cs.fractions(j); end
 if ~c.useStorage, mass = 0; end
-r = [100*depth g mass th interp1(S.h,S.M,p.dayEndHour) S.M(end) ...
+r = [100*depth q.waterMass g mass th interp1(S.h,S.M,p.dayEndHour) S.M(end) ...
      S.M(end)-interp1(S.h,S.M,hs) b(9) b(2) b(3) b(5) max(S.Tw)];
 end
 
-function figOptimisation(folder,A,M,O,cs)
+function figOptimisation(folder,A,M,O,cs,p)
 [col,sty] = caseStyle(); mk = {'o','s','d','^','v'};
-% Yield against water depth, all cases
+% Distillate against water depth, all cases
 f = figure('Color','w','Visible','off'); hold on;
 for j = 1:cs.n
     k = (j-1) + (1:cs.n:size(A,1));
-    plot(A(k,1),A(k,6),'Color',col(j,:),'LineStyle',sty{j},'Marker',mk{j},'LineWidth',1.6);
+    plot(A(k,1),A(k,7),'Color',col(j,:),'LineStyle',sty{j},'Marker',mk{j},'LineWidth',1.6);
 end
-grid on; xlabel('Water depth (cm)'); ylabel('24 h distillate (kg per still)');
-title('Yield vs water depth (summer day, 5.577 kg storage)');
+grid on; xlabel('Water depth (cm)'); ylabel('Distillate collected (24 h) (kg)');
+title('Distillate vs water depth (summer day, 5.577 kg PCM)');
 legend(cs.label,'Location','northeast');
 savePNG(f,fullfile(folder,'fig1_yield_vs_water_depth.png'));
-% Yield and after-sunset production against PCM mass at 1 cm
-f = figure('Color','w','Visible','off');
-ref = A(A(:,1)==1 & A(:,2)==-1,:);
-for pnl = 1:2
-    subplot(1,2,pnl); hold on;
-    col_ = [6 7]; yl = {'24 h distillate (kg per still)','Distillate after sunset (kg per still)'};
-    plot([0 15.5],ref(col_(pnl))*[1 1],'k:','LineWidth',1.4);
-    for j = 2:cs.n
-        g = 100*cs.fractions(j);
-        k = M(:,1)==1 & M(:,2)==g;
-        plot(M(k,3),M(k,col_(pnl)),'Color',col(j,:),'LineStyle',sty{j},'Marker',mk{j},'LineWidth',1.6);
+% 24 h and after-sunset distillate against PCM mass, one figure per depth
+vars = [7 8];
+yl = {'Distillate collected (24 h) (kg)','Distillate collected (after sunset) (kg)'};
+for d = 100*p.optDepths
+    f = figure('Color','w','Visible','off');
+    ref = M(M(:,1)==d & M(:,3)==-1,:);
+    for pnl = 1:2
+        subplot(1,2,pnl); hold on; v = vars(pnl);
+        plot([0 15.5],ref(v)*[1 1],'k:','LineWidth',1.4);
+        for j = 2:cs.n
+            k = M(:,1)==d & M(:,3)==100*cs.fractions(j);
+            plot(M(k,4),M(k,v),'Color',col(j,:),'LineStyle',sty{j},'Marker',mk{j},'LineWidth',1.6);
+        end
+        for j = 2:cs.n
+            k = find(O(:,1)==1 & O(:,2)==d & O(:,4)==100*cs.fractions(j));
+            plot(O(k,5),O(k,v+1),'p','MarkerSize',12,'MarkerFaceColor',col(j,:),'MarkerEdgeColor','k');
+        end
+        grid on; xlabel('PCM mass (kg)'); ylabel(yl{pnl}); xlim([0 15.5]);
+        if pnl == 1
+            title(sprintf('24 h, water depth %g cm',d));
+            legend(['No PCM' cs.label(2:end)],'Location','southwest');
+        else
+            title(sprintf('After sunset, water depth %g cm',d));
+        end
     end
-    for j = 2:cs.n
-        g = 100*cs.fractions(j);
-        k = find(O(:,1)==1 & O(:,2)==1 & O(:,3)==g);
-        plot(O(k,4),O(k,col_(pnl)+1),'p','MarkerSize',12,'MarkerFaceColor',col(j,:),'MarkerEdgeColor','k');
-    end
-    grid on; xlabel('PCM mass (kg)'); ylabel(yl{pnl}); xlim([0 15.5]);
-    if pnl == 1
-        title('24 h yield vs PCM mass (1 cm)');
-        legend(['No PCM' cs.label(2:end)],'Location','southwest');
-    else
-        title('After-sunset yield vs PCM mass (1 cm)');
-    end
+    set(f,'Position',[50 50 1200 500]);
+    savePNG(f,fullfile(folder,sprintf('fig2_yield_vs_pcm_mass_%gcm.png',d)));
 end
-set(f,'Position',[50 50 1200 500]);
-savePNG(f,fullfile(folder,'fig2_yield_vs_pcm_mass_1cm.png'));
 end
 
 %% =====================================================================

@@ -41,10 +41,14 @@ and troubleshooting are in `RUNBOOK.md`.
 | 2 | `outputs/2_sensitivity` | Summer day: water-depth sweep (0.5-5 cm) and one-at-a-time changes to seven inputs, with a tornado chart |
 | 3 | `outputs/3_low_melt` | Both days repeated with a lower-melting paraffin (42-46 C) |
 | 4 | `outputs/4_three_days` | Three consecutive clear days per season, run continuously for 72 h |
-| 5 | `outputs/5_optimisation` | Optimum water depth and PCM mass: 24 h yield of all cases for water depths of 0.5-5 cm; PCM mass sweep (0.5-15 kg) at 1, 3 and 5 cm on the summer day and at 1 cm on the winter day; optimum PCM mass and layer thickness for each GNP content |
+| 5 | `outputs/5_optimisation` | Optimum water depth and PCM mass: 24 h distillate of all cases for water depths of 0.5-5 cm; PCM mass sweep (0.5-15 kg) at a fixed water depth of 1, 3 and 5 cm on the summer day and 1 cm on the winter day, compared with the still without PCM at the same depth; optimum PCM mass and layer thickness for each GNP content; best combination at each depth |
 
 Run set 5 adds about 50 minutes to the run. Set `p.runOptimisation = false` in
 `defaultParameters` to skip it.
+
+In the output tables, `PCM_mass_kg` is the mass of storage material,
+`Water_mass_in_basin_kg` is the water held in the basin, and every `Distillate_..._kg`
+column is water collected over the period named in the heading.
 
 Built-in checks: an energy balance over every run (stored-energy change against
 absorbed solar minus losses) and a repeat of the 5 wt% case with a four times
