@@ -12,7 +12,7 @@ function results = paraffin_graphene_still()
 %   1. Put this file, weather_summer.csv and weather_winter.csv in one folder.
 %   2. Make that folder the current folder.
 %   3. Type:  results = paraffin_graphene_still;
-%   A full run takes 75 to 90 minutes in GNU Octave (about 22 minutes with
+%   A full run takes 90 to 110 minutes in GNU Octave (about 22 minutes with
 %   p.runOptimisation = false). Results are written to the folder "outputs":
 %     1_base          two selected days, all cases, 09:00-19:00 and 24 h
 %     2_sensitivity   one-at-a-time parameter changes on the summer day
@@ -36,8 +36,10 @@ function results = paraffin_graphene_still()
 %     freezing behaviour, sunshine/after-sunset split, radiation check.
 %   - Energy-balance and time-step checks run automatically.
 %   - Optimum water depth and PCM mass (run set 5). The optimum PCM mass is
-%     taken as the largest mass that still melts completely on the day, so
-%     that all of its latent heat is used.
+%     the mass that gives the most distillate after sunset. GNP is compared
+%     in two ways: at the optimum mass of pure paraffin, and at the optimum
+%     mass of each GNP content. The largest mass that still melts completely
+%     on the day is also reported.
 %
 % MAIN ASSUMPTIONS (full list in the report)
 %   Paraffin base properties, still geometry, optical and heat-transfer
@@ -140,6 +142,7 @@ p.optDepths = [0.01 0.03 0.05];                 % m, PCM mass sweep
 p.optMasses = [0.5 1 2 3 4 5.577 7 9 12 15];    % kg, summer day
 p.optMassesWinter = [0.5 1 2 3 4 5.577];        % kg, winter day, 1 cm
 p.optHalvings = 4;                              % interval halvings
+p.optStep = 0.5;                                % kg, step of the optimum search
 
 % Solver
 p.relTol = 1e-8; p.absTol = 1e-8; p.maxStep = 60; p.outputStep = 60;
@@ -766,10 +769,13 @@ function out = optimisationRuns(seasonQ,cs,p,folder)
 % 5b  PCM mass sweep at a fixed water depth, repeated at 1, 3 and 5 cm
 %     (summer day) and at 1 cm on the winter day. The first row at each depth
 %     is the still without PCM, which is the baseline for the change columns.
-% 5c  Optimum PCM mass: the largest mass that still melts completely
-%     (liquid fraction above 0.999), found by halving the interval between
-%     the last mass in 5b that melts completely and the next one.
-% 5d  Best combination of GNP content and PCM mass at each water depth.
+% 5c  Largest PCM mass that still melts completely (liquid fraction above
+%     0.999), found by halving the interval between the last mass in 5b that
+%     melts completely and the next one.
+% 5d  Optimum PCM mass (summer day): the mass with the most distillate after
+%     sunset, to the nearest p.optStep kg, for each GNP content; and 1, 3 and
+%     5 wt% GNP at the optimum mass of pure paraffin.
+% 5e  Best combination of GNP content and PCM mass at each water depth.
 % In every table GNP_wt_pct = -1 marks the still without PCM.
 fprintf('\n=============== Optimum water depth and PCM mass ===============\n');
 hdr = ['Water_depth_cm,Water_mass_in_basin_kg,GNP_wt_pct,PCM_mass_kg,PCM_layer_thickness_mm,' ...
@@ -815,7 +821,7 @@ for s = 1:2
                 end
             end
             O = [O; s best ref(6:8) 100*(best(7)/ref(7)-1)]; %#ok<AGROW>
-            fprintf('%s, water %3.1f cm, %-22s optimum PCM mass %6.3f kg (%5.2f mm): distillate in 24 h %.3f kg\n', ...
+            fprintf('%s, water %3.1f cm, %-22s largest fully melted PCM mass %6.3f kg (%5.2f mm): distillate in 24 h %.3f kg\n', ...
                 sets{s,4},100*d,cs.names{j},best(4),best(5),best(7));
         end
     end
@@ -823,17 +829,71 @@ for s = 1:2
         [hdr ',Change_24h_vs_noPCM_pct,Change_after_sunset_vs_noPCM_pct'],M);
     out.(['massSweep_' sets{s,4}]) = M;
 end
-writeCSV(fullfile(folder,'optimum_pcm_mass.csv'), ...
+writeCSV(fullfile(folder,'largest_fully_melted_mass.csv'), ...
     ['Day_1summer_2winter,' hdr ',NoPCM_distillate_09_19_kg,NoPCM_distillate_24h_kg,' ...
      'NoPCM_distillate_after_sunset_kg,Change_24h_vs_noPCM_pct'],O);
-out.bestCombinations = bestCombinations(folder,out.massSweep_summer,O);
-out.depthSweep = A; out.optimum = O;
-figOptimisation(folder,A,out.massSweep_summer,O,cs,p);
+[B,F,T] = sunsetOptimum(seasonQ{1},cs,p,out.massSweep_summer,folder);
+out.optimum = B; out.gnpAtParaffinOptimum = F;
+out.bestCombinations = bestCombinations(folder,[out.massSweep_summer(:,1:13); T],O);
+out.depthSweep = A; out.largestFullyMelted = O;
+figOptimisation(folder,A,out.massSweep_summer,T,B,cs,p);
+figOptimumSteps(folder,B,F,cs,p);
+end
+
+function [B,F,T] = sunsetOptimum(q0,cs,p,M,folder)
+% 5d: PCM mass with the most distillate after sunset at each water depth.
+% The search starts from the best mass of the sweep (5b), covers the interval
+% between its two neighbours in steps of 1 kg, then tests one p.optStep kg on
+% either side of the best mass found.
+% B: optimum of each material. F: every GNP content at the optimum mass of
+% pure paraffin. T: all rows calculated here. In B and F the first row at each
+% depth is the still without PCM.
+B = []; F = []; T = zeros(0,13);
+fprintf('Optimum PCM mass (most distillate after sunset), summer day:\n');
+for d = p.optDepths
+    ref = M(M(:,1)==100*d & M(:,3)==-1,1:13);
+    B = [B; ref 0 0]; F = [F; ref 0 0]; %#ok<AGROW>
+    for j = 2:cs.n
+        X = M(M(:,1)==100*d & M(:,3)==100*cs.fractions(j),1:13);
+        [~,k] = max(X(:,8));
+        lo = X(max(k-1,1),4); hi = X(min(k+1,size(X,1)),4);
+        [X,T] = addMasses(X,T,ceil(lo):floor(hi),q0,cs,p,j,d);
+        [~,k] = max(X(:,8)); m = X(k,4);
+        [X,T] = addMasses(X,T,[m-p.optStep m+p.optStep],q0,cs,p,j,d);
+        [~,k] = max(X(:,8)); best = X(k,:);
+        B = [B; best 100*(best(7:8)./ref(7:8)-1)]; %#ok<AGROW>
+        if j == 2, mParaffin = best(4); end
+        k = find(abs(X(:,4)-mParaffin)<1e-9,1);
+        if isempty(k)
+            [X,T] = addMasses(X,T,mParaffin,q0,cs,p,j,d); k = size(X,1);
+        end
+        F = [F; X(k,:) 100*(X(k,7:8)./ref(7:8)-1)]; %#ok<AGROW>
+        fprintf('  water %g cm, %-22s %5.2f kg: after sunset %.3f kg, 24 h %.3f kg | at %5.2f kg: %.3f kg, %.3f kg\n', ...
+            100*d,cs.names{j},best(4),best(8),best(7),mParaffin,X(k,8),X(k,7));
+    end
+end
+hdr = ['Water_depth_cm,Water_mass_in_basin_kg,GNP_wt_pct,PCM_mass_kg,PCM_layer_thickness_mm,' ...
+       'Distillate_09_19_kg,Distillate_24h_kg,Distillate_after_sunset_kg,' ...
+       'Max_liquid_fraction,Full_melt_h,Refrozen_h,Peak_PCM_C,Peak_water_C,' ...
+       'Change_24h_vs_noPCM_pct,Change_after_sunset_vs_noPCM_pct'];
+writeCSV(fullfile(folder,'optimum_pcm_mass.csv'),hdr,B);
+writeCSV(fullfile(folder,'gnp_at_paraffin_optimum_mass.csv'),hdr,F);
+writeCSV(fullfile(folder,'optimum_search.csv'),strrep(hdr,',Change_24h_vs_noPCM_pct,Change_after_sunset_vs_noPCM_pct',''),T);
+end
+
+function [X,T] = addMasses(X,T,masses,q0,cs,p,j,d)
+% Runs the masses that are not yet in X and appends them to X and T.
+for m = masses
+    if all(abs(X(:,4)-m) > 1e-9)
+        r = optRow(q0,cs,p,j,d,m);
+        X = [X; r]; T = [T; r]; %#ok<AGROW>
+    end
+end
 end
 
 function B = bestCombinations(folder,M,O)
-% 5d: best combinations at each water depth on the summer day, taken from the
-% swept masses (5b) and the optimum masses (5c).
+% 5e: best combinations at each water depth on the summer day, taken from all
+% masses calculated in 5b, 5c and 5d.
 fid = fopen(fullfile(folder,'best_combinations_summer.csv'),'w');
 fprintf(fid,['Water_depth_cm,Criterion,GNP_wt_pct,PCM_mass_kg,PCM_layer_thickness_mm,' ...
     'Distillate_24h_kg,Distillate_after_sunset_kg,Max_liquid_fraction\n']);
@@ -871,7 +931,7 @@ r = [100*depth q.waterMass g mass th interp1(S.h,S.M,p.dayEndHour) S.M(end) ...
      S.M(end)-interp1(S.h,S.M,hs) b(9) b(2) b(3) b(5) max(S.Tw)];
 end
 
-function figOptimisation(folder,A,M,O,cs,p)
+function figOptimisation(folder,A,M,T,B,cs,p)
 [col,sty] = caseStyle(); mk = {'o','s','d','^','v'};
 % Distillate against water depth, all cases
 f = figure('Color','w','Visible','off'); hold on;
@@ -894,11 +954,13 @@ for d = 100*p.optDepths
         plot([0 15.5],ref(v)*[1 1],'k:','LineWidth',1.4);
         for j = 2:cs.n
             k = M(:,1)==d & M(:,3)==100*cs.fractions(j);
-            plot(M(k,4),M(k,v),'Color',col(j,:),'LineStyle',sty{j},'Marker',mk{j},'LineWidth',1.6);
+            t = T(:,1)==d & T(:,3)==100*cs.fractions(j);
+            L = sortrows([M(k,[4 v]); T(t,[4 v])]);    % sweep and optimum search
+            plot(L(:,1),L(:,2),'Color',col(j,:),'LineStyle',sty{j},'Marker',mk{j},'LineWidth',1.6);
         end
         for j = 2:cs.n
-            k = find(O(:,1)==1 & O(:,2)==d & O(:,4)==100*cs.fractions(j));
-            plot(O(k,5),O(k,v+1),'p','MarkerSize',12,'MarkerFaceColor',col(j,:),'MarkerEdgeColor','k');
+            k = find(B(:,1)==d & B(:,3)==100*cs.fractions(j));
+            plot(B(k,4),B(k,v),'p','MarkerSize',12,'MarkerFaceColor',col(j,:),'MarkerEdgeColor','k');
         end
         grid on; xlabel('PCM mass (kg)'); ylabel(yl{pnl}); xlim([0 15.5]);
         if pnl == 1
@@ -911,6 +973,37 @@ for d = 100*p.optDepths
     set(f,'Position',[50 50 1200 500]);
     savePNG(f,fullfile(folder,sprintf('fig2_yield_vs_pcm_mass_%gcm.png',d)));
 end
+end
+
+function figOptimumSteps(folder,B,F,cs,p)
+% Distillate after sunset: no PCM, pure paraffin at its optimum mass, GNP at
+% that same mass, and GNP at its own optimum mass.
+col = caseStyle(); d = 100*p.optDepths; n = numel(d);
+f = figure('Color','w','Visible','off');
+for i = 1:n
+    subplot(n,1,i); hold on;
+    X = F(F(:,1)==d(i),:); Y = B(B(:,1)==d(i),:); Y = Y(3:end,:);
+    V = [X(:,8); Y(:,8)]; mass = [X(:,4); Y(:,4)];
+    x = [1:cs.n cs.n+1.3+(0:cs.n-3)]; c = [1:cs.n 3:cs.n];
+    for k = 1:numel(V)
+        patch(x(k)+0.36*[-1 1 1 -1],V(k)*[0 0 1 1],0.45*col(c(k),:)+0.55,'EdgeColor','k');
+        text(x(k),V(k)+0.02,sprintf('%.3f',V(k)),'HorizontalAlignment','center', ...
+            'VerticalAlignment','bottom','FontSize',9);
+        if mass(k) > 0
+            text(x(k),0.12,sprintf('%g kg',mass(k)),'HorizontalAlignment','center','FontSize',9);
+        end
+    end
+    tick = [cs.tick cs.tick(3:end)];
+    set(gca,'XTick',x,'XTickLabel',tick,'YTick',0:0.5:1.5); xlim([0.4 x(end)+0.6]); ylim([0 1.7]);
+    text(3.5,1.55,'PCM mass: optimum of pure paraffin','HorizontalAlignment','center','FontSize',9);
+    text(mean(x(cs.n+1:end)),1.55,'PCM mass: own optimum','HorizontalAlignment','center','FontSize',9);
+    plot((cs.n+0.65)*[1 1],[0 1.7],'k--');
+    title(sprintf('Water depth %g cm',d(i))); box on;
+    if i == 2, ylabel('Distillate collected (after sunset) (kg)'); end
+    if i == n, xlabel('GNP content'); end
+end
+set(f,'Position',[50 50 640 780]);
+savePNG(f,fullfile(folder,'fig3_optimum_steps.png'));
 end
 
 %% =====================================================================

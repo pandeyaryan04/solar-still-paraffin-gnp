@@ -49,8 +49,8 @@ TME 446 Applications of Solar Energy, open project.
 
 6. Press Enter and wait until the line `All outputs saved in: ...` appears.
 
-A complete run takes 75 to 90 minutes in GNU Octave on the test machine; run set 5
-(optimisation) takes about 50 to 60 of those minutes. To skip run set 5, set
+A complete run takes 90 to 110 minutes in GNU Octave on the test machine; run set 5
+(optimisation) takes about 70 to 85 of those minutes. To skip run set 5, set
 `p.runOptimisation = false;` in `defaultParameters` (the rest then takes about
 23 minutes). Progress is printed in the Command Window after each run set.
 
@@ -63,7 +63,7 @@ A complete run takes 75 to 90 minutes in GNU Octave on the test machine; run set
 | 2. Sensitivity | `outputs/2_sensitivity` | Water depth 0.5-5 cm and one-at-a-time changes to seven inputs on the summer day; tornado chart |
 | 3. Low-melting paraffin | `outputs/3_low_melt` | Both days repeated with a 42-46 °C paraffin |
 | 4. Three days | `outputs/4_three_days` | Three consecutive clear days per season, 72 h continuous runs |
-| 5. Optimisation | `outputs/5_optimisation` | 24 h distillate of all cases for water depths of 0.5-5 cm: `depth_sweep_all_cases.csv`; PCM mass sweep (0.5-15 kg) at 1, 3 and 5 cm water depth (summer day) and at 1 cm (winter day), with the still without PCM as the first row at each depth: `mass_sweep_summer.csv`, `mass_sweep_winter.csv`; optimum PCM mass (largest mass that melts completely) and layer thickness for each GNP content: `optimum_pcm_mass.csv`; best combination at each depth: `best_combinations_summer.csv` |
+| 5. Optimisation | `outputs/5_optimisation` | 24 h distillate of all cases for water depths of 0.5-5 cm: `depth_sweep_all_cases.csv`; PCM mass sweep (0.5-15 kg) at 1, 3 and 5 cm water depth (summer day) and at 1 cm (winter day), with the still without PCM as the first row at each depth: `mass_sweep_summer.csv`, `mass_sweep_winter.csv`; optimum PCM mass (most distillate after sunset, summer day) and layer thickness for each GNP content: `optimum_pcm_mass.csv`; 1, 3 and 5 wt% GNP at the optimum mass of pure paraffin: `gnp_at_paraffin_optimum_mass.csv`; all masses run in the search: `optimum_search.csv`; largest mass that melts completely: `largest_fully_melted_mass.csv`; best combination at each depth: `best_combinations_summer.csv` |
 
 All tables are CSV files with units in the column names. `PCM_mass_kg` is the mass of
 storage material, `Water_mass_in_basin_kg` is the water held in the basin, and every
@@ -94,15 +94,16 @@ Reference results from the test run (24 h distillate, kg per still):
 Run set 5, optimum PCM mass at 1 cm water depth, summer day
 (`outputs/5_optimisation/optimum_pcm_mass.csv`):
 
-| Case | Optimum mass (kg) | Layer thickness (mm) | 24 h distillate (kg) |
-|---|---|---|---|
-| Pure paraffin | 9.94 | 20.7 | 3.1705 |
-| Paraffin + 1 wt% GNP | 10.88 | 22.5 | 3.1455 |
-| Paraffin + 3 wt% GNP | 12.38 | 25.3 | 3.1110 |
-| Paraffin + 5 wt% GNP | 13.50 | 27.2 | 3.0890 |
+| Case | Optimum mass (kg) | Layer thickness (mm) | 24 h distillate (kg) | Distillate after sunset (kg) | Distillate after sunset at 10 kg (kg) |
+|---|---|---|---|---|---|
+| Without PCM | - | - | 3.5263 | 0.3462 | - |
+| Pure paraffin | 10.0 | 20.8 | 3.1695 | 0.7809 | 0.7809 |
+| Paraffin + 1 wt% GNP | 11.0 | 22.8 | 3.1438 | 0.8261 | 0.7959 |
+| Paraffin + 3 wt% GNP | 12.5 | 25.5 | 3.1097 | 0.8915 | 0.7981 |
+| Paraffin + 5 wt% GNP | 14.5 | 29.2 | 3.0800 | 0.9381 | 0.7922 |
 
-On the winter day no mass melts completely, so the winter rows of that file are empty
-(NaN). This is a result, not an error.
+On the winter day no mass melts completely, so the winter rows of
+`largest_fully_melted_mass.csv` are empty (NaN). This is a result, not an error.
 
 Small differences in the last digit between MATLAB and Octave are possible because
 the two solvers are implemented differently.
@@ -118,7 +119,7 @@ All inputs are in the sub-function `defaultParameters` near the top of the file.
   in CSV format, with the time zone set to Asia/Kolkata, and replace the two weather
   files (keep the file names, or change `p.weatherFiles`).
 - **Optimisation sweep:** change `p.optDepthsAll`, `p.optDepths`, `p.optMasses`,
-  `p.optMassesWinter` and `p.optHalvings`.
+  `p.optMassesWinter`, `p.optHalvings` and `p.optStep`.
 - **GNP loadings:** change `p.gnpFractions` (mass fractions, e.g. `[0.01 0.03 0.05]`).
 - **Paraffin properties, still geometry, coefficients:** change the corresponding
   `p.` values. All values are in SI units.
